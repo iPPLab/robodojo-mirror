@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import isfinite
+from .scenes.push_t import PUSH_T_YAW_DEG
 
 CONDITIONS = ("no_mirror", "single_mirror", "dual_mirror", "mirror_tabletop")
 CONTROLS = ("single_panel", "dual_panel")
@@ -21,14 +22,20 @@ class MirrorConfig:
 
     capture_rgb: bool = True
     record_contacts: bool = True
+    push_t_placement: str | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "condition", ALIASES.get(self.condition, self.condition))
         if self.condition not in CONDITIONS + CONTROLS:
             raise ValueError(f"Unknown scene condition: {self.condition}")
+        if self.push_t_placement is not None:
+            if not isinstance(self.push_t_placement, str) or self.push_t_placement not in PUSH_T_YAW_DEG:
+                raise ValueError(f"Unknown Push-T placement: {self.push_t_placement}")
+            if self.condition != "single_mirror":
+                raise ValueError("push_t_placement requires condition='single_mirror'")
         if self.height_m is None:
-            object.__setattr__(self, "height_m",
-                               .8 if self.condition in ('dual_mirror', 'dual_panel') else 1.3)
+            use_short_mirror = self.condition in ("dual_mirror", "dual_panel") or self.push_t_placement is not None
+            object.__setattr__(self, "height_m", .8 if use_short_mirror else 1.3)
         for name in ("clearance_m", "height_m", "thickness_m"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value) or value <= 0:
@@ -42,6 +49,8 @@ class MirrorConfig:
 
     @property
     def revision(self):
+        if self.push_t_placement is not None:
+            return "push_t_single_mirror_v1"
         if self.condition in ('single_mirror', 'single_panel'):
             return ('single_normal_5cm_table_edge_v1' if self.clearance_m == .05
                     else 'single_custom_offset_table_edge_v1')

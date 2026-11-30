@@ -1,8 +1,14 @@
 from pathlib import Path
 import json
 
+from ..scenes.push_t import PUSH_T_YAW_DEG
+
 DEFAULT_TASKS = ("cover_blocks", "fold_clothes", "general_pickup", "press_by_number",
                  "insert_tubes", "swap_T", "stack_blocks", "stack_bowls")
+PUSH_T_TASKS = {
+    f"push_t_mirror_{placement}": ("push_T", "single_mirror", placement)
+    for placement in PUSH_T_YAW_DEG
+}
 EXCLUDED = {
     "match_and_pick_from_conveyor": "conveyor",
     "pick_from_conveyor_by_image": "conveyor",
@@ -30,6 +36,8 @@ def select_tasks(available, task_set='default', tasks=None):
         chosen = list(tasks)
     elif task_set == 'default':
         chosen = list(DEFAULT_TASKS)
+    elif task_set == 'extended':
+        chosen = [*DEFAULT_TASKS, *PUSH_T_TASKS]
     elif task_set == 'all':
         chosen = sorted(t for t in available if not exclusion_reason(t))
     else:
@@ -38,8 +46,10 @@ def select_tasks(available, task_set='default', tasks=None):
         raise ValueError('Task list must contain nonempty task names')
     if len(chosen) != len(set(chosen)):
         raise ValueError('Duplicate tasks')
-    if set(chosen) - available:
-        raise ValueError(f'Unknown tasks: {sorted(set(chosen)-available)}')
+    missing = [task for task in chosen
+               if PUSH_T_TASKS.get(task, (task,))[0] not in available]
+    if missing:
+        raise ValueError(f'Unknown or unavailable tasks: {sorted(missing)}')
     return chosen
 
 def load_tasks(path):

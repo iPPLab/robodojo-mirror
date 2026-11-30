@@ -2,14 +2,21 @@
 
 Start with the [README usage instructions](README.md#usage). RoboDojo-Mirror is a scene adapter for an existing RoboDojo evaluation environment. Use the native RoboDojo evaluator, its task assets and layouts, and your policy's upstream adapter and checkpoint.
 
-## Check the setup
+## Set up a first evaluation
 
-Run these commands from the repository root. Set `ROBODOJO_ROOT` to your RoboDojo checkout, as shown in the README.
+1. Locate the user's RoboDojo checkout, simulator Python environment, evaluation assets, and policy adapter. Use the upstream setup instructions in [Get started](README.md#get-started) for any missing prerequisites. Use the user's existing model service or follow the [WallX quick start](README.md#wallx-quick-start).
+2. Activate the RoboDojo simulator environment, set `ROBODOJO_ROOT` to the absolute checkout path, and install the mirror package from this repository with `python -m pip install --no-deps .`.
+3. Run the CPU checks below from this repository. Review any missing interface or task before launching Isaac Sim.
+4. Prepare the evaluator copy from [Connect your evaluator](README.md#connect-your-evaluator). Check that the copy reads both the mirror condition and the optional Push-T placement.
+5. Confirm the policy service host and port. Show the user the exact command and use the run scope they approve. A first check can use `robodojo-mirror run push_t_mirror_pi_left --policy-name WallX --port 19006` with a WallX server started for native `push_T`.
+6. Read the native `_result.json` under the run directory. Record the task, layout ID, number of scored episodes, task success, and native score. For a blocked setup, report the failing command and missing prerequisite.
+
+## CPU checks
 
 ```bash
 python -B tests/smoke_interfaces.py
-PYTHONPATH=src python -B -m robodojo_mirror check-source --robodojo-root "$ROBODOJO_ROOT"
-PYTHONPATH=src python -B -m robodojo_mirror list-tasks --robodojo-root "$ROBODOJO_ROOT"
+robodojo-mirror check-source --robodojo-root "$ROBODOJO_ROOT"
+robodojo-mirror list-tasks --robodojo-root "$ROBODOJO_ROOT" --task-set extended
 ```
 
 These are CPU checks. The interface test uses a fake environment, and the source check inspects evaluator methods. A closed-loop check requires the simulator and a live policy service.
